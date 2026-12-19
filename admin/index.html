@@ -262,16 +262,35 @@ function renderLogin() {
   $("#app").innerHTML = `<div class="wrap login"><h1>Garbhamantra Admin</h1>
     <p class="muted">Ideas · Schedule · Prompts</p>
     <form class="panel" id="loginForm">
-      <div class="field"><label for="em">Admin email</label><input type="email" id="em" required autocomplete="email"></div>
-      <button class="btn primary" type="submit">Email me a sign-in link</button>
+      <div class="field"><label for="em">Admin email</label><input type="email" id="em" required autocomplete="username"></div>
+      <div class="field"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password"></div>
+      <button class="btn primary" type="submit">Sign in</button>
+      <button class="btn small" type="button" id="linkBtn" style="margin-left:8px">Forgot password? Email me a sign-in link</button>
       <p class="muted small" id="loginMsg" style="margin:10px 0 0"></p>
     </form></div>`;
+  const msg = (t) => { $("#loginMsg").textContent = t; };
   $("#loginForm").onsubmit = async (e) => {
     e.preventDefault();
-    const email = $("#em").value.trim();
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split("#")[0] } });
-    $("#loginMsg").textContent = error ? error.message : `Check ${email} for the sign-in link. You can close this tab.`;
+    const email = $("#em").value.trim(), password = $("#pw").value;
+    if (!password) return msg("Enter your password, or use the sign-in link below.");
+    msg("Signing in…");
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    msg(error ? (error.message === "Invalid login credentials" ? "Wrong email or password. No password set yet? Use the sign-in link, then Set password." : error.message) : "");
   };
+  $("#linkBtn").onclick = async () => {
+    const email = $("#em").value.trim();
+    if (!email) return msg("Enter your admin email first.");
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split("#")[0] } });
+    msg(error ? error.message : `Check ${email} for the sign-in link. After signing in, use Set password at the top.`);
+  };
+}
+
+function openSetPassword() {
+  modal("Set password", `<form id="spf" onsubmit="return false">
+      <p class="muted small">Next time, sign in with ${esc(S.user.email)} and this password.</p>
+      <div class="field"><label for="np1">New password (at least 8 characters)</label><input type="password" id="np1" minlength="8" autocomplete="new-password" required></div>
+      <div class="field"><label for="np2">Type it again</label><input type="password" id="np2" minlength="8" autocomplete="new-password" required></div>
+    </form>`, `<button class="btn primary" data-act="save-password">Save password</button>`);
 }
 
 function renderShell() {
@@ -280,6 +299,7 @@ function renderShell() {
       <div class="top"><span class="brand">Garbhamantra<small>Admin</small></span>
         <button class="btn small" data-act="check">Test Meta connection</button>
         <span class="who">${esc(S.user.email)}</span>
+        <button class="btn small" data-act="set-password">Set password</button>
         <button class="btn small" data-act="logout">Sign out</button></div>
       <nav class="tabs" aria-label="Sections">${tabs.map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join("")}</nav>
     </div></header><main class="wrap" id="main"><p class="muted">Loading…</p></main>`;
@@ -756,6 +776,16 @@ document.addEventListener("click", async (e) => {
     switch (a) {
       case "close": closeModal(); break;
       case "logout": await sb.auth.signOut(); location.reload(); break;
+      case "set-password": openSetPassword(); break;
+      case "save-password": {
+        const a1 = $("#np1").value, a2 = $("#np2").value;
+        if (a1.length < 8) { toast("Use at least 8 characters.", "err"); break; }
+        if (a1 !== a2) { toast("The two passwords don't match.", "err"); break; }
+        const { error } = await sb.auth.updateUser({ password: a1 });
+        if (error) throw error;
+        closeModal(); toast("Password saved. You can now sign in with email and password.");
+        break;
+      }
       case "check": {
         toast("Checking Meta connection…");
         const { data, error } = await sb.functions.invoke("publish-due", { body: { action: "check" } });
