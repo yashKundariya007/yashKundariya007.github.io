@@ -57,7 +57,7 @@ main{padding-block:20px 60px}
 .chip.cancelled{background:#F1ECEF;color:#A898A4;text-decoration:line-through}
 .chip.plat{background:none;border:1px solid var(--line);color:var(--muted)}
 label{display:block;font-size:.8rem;font-weight:400;color:var(--muted);margin-bottom:4px}
-input[type=text],input[type=email],input[type=date],input[type=time],select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:8px 11px;background:var(--paper);font-weight:300}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=time],select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:8px 11px;background:var(--paper);font-weight:300}
 textarea{resize:vertical;min-height:90px;line-height:1.5}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--blush);border-color:var(--rose)}
 input:disabled,select:disabled,textarea:disabled{background:#FAF6F7;color:var(--muted)}
@@ -151,7 +151,15 @@ pre.body{white-space:pre-wrap;font:300 .84rem/1.5 var(--body);background:var(--p
 
 /* login */
 .login{max-width:420px;margin:12vh auto 0;text-align:center}
-.login .panel{text-align:left;margin-top:16px}
+.login .panel{text-align:left;margin-top:16px;padding:26px 26px 22px}
+.login .field{margin-bottom:16px}
+.login input{padding:11px 14px;font-size:.95rem}
+.login .btn.primary{display:block;width:100%;padding:12px 15px;font-size:.95rem;margin-top:4px}
+.login .linkish{display:block;margin:14px auto 0;background:none;border:0;padding:4px;color:var(--plum);font-size:.84rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.login .linkish:hover{color:var(--plum-deep)}
+.login .btn:focus-visible,.login .linkish:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.login #loginMsg:empty{display:none}
+.login #loginMsg{text-align:center}
 
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;display:grid;gap:6px;width:min(520px,calc(100vw - 32px))}
 #toast div{background:var(--plum-deep);color:#fff;border-radius:14px;padding:10px 14px;font-size:.86rem;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -265,7 +273,7 @@ function renderLogin() {
       <div class="field"><label for="em">Admin email</label><input type="email" id="em" required autocomplete="username"></div>
       <div class="field"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password"></div>
       <button class="btn primary" type="submit">Sign in</button>
-      <button class="btn small" type="button" id="linkBtn" style="margin-left:8px">Forgot password? Email me a sign-in link</button>
+      <button class="linkish" type="button" id="linkBtn">Forgot password? Email me a sign-in link</button>
       <p class="muted small" id="loginMsg" style="margin:10px 0 0"></p>
     </form></div>`;
   const msg = (t) => { $("#loginMsg").textContent = t; };
