@@ -150,16 +150,27 @@ dialog::backdrop{background:rgba(78,39,68,.35)}
 pre.body{white-space:pre-wrap;font:300 .84rem/1.5 var(--body);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:160px;overflow:auto;margin:0}
 
 /* login */
-.login{max-width:420px;margin:12vh auto 0;text-align:center}
-.login .panel{text-align:left;margin-top:16px;padding:26px 26px 22px}
+.login{position:relative;max-width:400px;margin:0 auto;padding:9vh 20px 40px;text-align:center}
+.login .ghost{position:absolute;left:50%;top:2vh;width:min(560px,140vw);transform:translateX(-50%);opacity:.09;pointer-events:none;z-index:0}
+.login > *{position:relative;z-index:1}
+.login .mark{width:64px;height:48px;display:block;margin:0 auto 10px}
+.login h1{font-family:var(--display);font-weight:500;font-size:1.9rem;color:var(--plum);margin:0;line-height:1.15}
+.login .sub{color:var(--muted);font-size:.9rem;margin:6px 0 0}
+.login .panel{text-align:left;margin-top:26px;padding:26px 24px 20px;border-radius:24px;box-shadow:0 18px 40px -24px rgba(107,58,94,.35)}
+.login h2{font-family:var(--display);font-weight:500;font-size:1.25rem;color:var(--ink);margin:0 0 18px}
 .login .field{margin-bottom:16px}
-.login input{padding:11px 14px;font-size:.95rem}
-.login .btn.primary{display:block;width:100%;padding:12px 15px;font-size:.95rem;margin-top:4px}
-.login .linkish{display:block;margin:14px auto 0;background:none;border:0;padding:4px;color:var(--plum);font-size:.84rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.login label{font-size:.85rem;color:var(--ink)}
+.login input{font-size:16px;padding:12px 14px;border-radius:14px;border-color:#E3CBD3}
+.login .pw{position:relative}
+.login .pw input{padding-right:64px}
+.login .pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:8px 10px;font-size:.8rem;color:var(--plum);cursor:pointer;border-radius:10px}
+.login .btn.primary{display:block;width:100%;padding:13px 15px;font-size:1rem;font-weight:500;margin-top:6px}
+.login .linkish{display:block;margin:16px auto 0;background:none;border:0;padding:6px;color:var(--plum);font-size:.86rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .login .linkish:hover{color:var(--plum-deep)}
-.login .btn:focus-visible,.login .linkish:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.login button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.login #loginMsg{text-align:center;margin:12px 0 0;font-size:.85rem;color:var(--ink)}
 .login #loginMsg:empty{display:none}
-.login #loginMsg{text-align:center}
+.login #loginMsg.err{color:var(--red)}
 
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;display:grid;gap:6px;width:min(520px,calc(100vw - 32px))}
 #toast div{background:var(--plum-deep);color:#fff;border-radius:14px;padding:10px 14px;font-size:.86rem;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -266,30 +277,46 @@ async function start(session) {
   render();
 }
 
+const ADMIN_URL = /(^|\.)garbhamantra\.com$/.test(location.hostname) ? location.origin + "/admin/" : "https://garbhamantra.com/admin/";
 function renderLogin() {
-  $("#app").innerHTML = `<div class="wrap login"><h1>Garbhamantra Admin</h1>
-    <p class="muted">Ideas · Schedule · Prompts</p>
-    <form class="panel" id="loginForm">
-      <div class="field"><label for="em">Admin email</label><input type="email" id="em" required autocomplete="username"></div>
-      <div class="field"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password"></div>
-      <button class="btn primary" type="submit">Sign in</button>
-      <button class="linkish" type="button" id="linkBtn">Forgot password? Email me a sign-in link</button>
-      <p class="muted small" id="loginMsg" style="margin:10px 0 0"></p>
+  $("#app").innerHTML = `<div class="login"><svg class="ghost" viewBox="0 0 64 48" aria-hidden="true"><g fill="none" stroke="#6B3A5E" stroke-width="0.5" stroke-linejoin="round"><path d="M32 42 C14 40 6 30 4 22 C14 22 24 30 32 42Z"/><path d="M32 42 C50 40 58 30 60 22 C50 22 40 30 32 42Z"/><path d="M32 42 C20 36 14 24 16 12 C24 18 30 28 32 42Z"/><path d="M32 42 C44 36 50 24 48 12 C40 18 34 28 32 42Z"/><path d="M32 42 C24 32 24 14 32 4 C40 14 40 32 32 42Z"/></g><path d="M14 45 H50" stroke="#6B3A5E" stroke-width="0.5" stroke-linecap="round"/></svg>
+    <svg class="mark" viewBox="0 0 64 48" aria-hidden="true"><g fill="#F2C4CE" stroke="#6B3A5E" stroke-width="1.6" stroke-linejoin="round"><path d="M32 42 C14 40 6 30 4 22 C14 22 24 30 32 42Z"/><path d="M32 42 C50 40 58 30 60 22 C50 22 40 30 32 42Z"/><path d="M32 42 C20 36 14 24 16 12 C24 18 30 28 32 42Z"/><path d="M32 42 C44 36 50 24 48 12 C40 18 34 28 32 42Z"/><path d="M32 42 C24 32 24 14 32 4 C40 14 40 32 32 42Z"/></g><path d="M14 45 H50" stroke="#6B3A5E" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <h1>Garbhamantra</h1>
+    <p class="sub">Admin for posts, ideas and prompts</p>
+    <form class="panel" id="loginForm" novalidate>
+      <h2>Sign in</h2>
+      <div class="field"><label for="em">Email</label><input type="email" id="em" required autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="pw">Password</label><div class="pw"><input type="password" id="pw" autocomplete="current-password"><button type="button" id="pwToggle" aria-label="Show password">Show</button></div></div>
+      <button class="btn primary" type="submit" id="signBtn">Sign in</button>
+      <p id="loginMsg" role="status"></p>
+      <button class="linkish" type="button" id="linkBtn">Forgot password? Get a sign-in link</button>
     </form></div>`;
-  const msg = (t) => { $("#loginMsg").textContent = t; };
+  const msg = (t, err) => { const m = $("#loginMsg"); m.textContent = t; m.className = err ? "err" : ""; };
+  $("#pwToggle").onclick = () => {
+    const i = $("#pw"), show = i.type === "password";
+    i.type = show ? "text" : "password";
+    $("#pwToggle").textContent = show ? "Hide" : "Show";
+    $("#pwToggle").setAttribute("aria-label", show ? "Hide password" : "Show password");
+  };
   $("#loginForm").onsubmit = async (e) => {
     e.preventDefault();
     const email = $("#em").value.trim(), password = $("#pw").value;
-    if (!password) return msg("Enter your password, or use the sign-in link below.");
-    msg("Signing in…");
+    if (!email) return msg("Enter your email.", true);
+    if (!password) return msg("Enter your password, or get a sign-in link below.", true);
+    $("#signBtn").disabled = true; msg("Signing in…");
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    msg(error ? (error.message === "Invalid login credentials" ? "Wrong email or password. No password set yet? Use the sign-in link, then Set password." : error.message) : "");
+    $("#signBtn").disabled = false;
+    if (error) msg(error.message === "Invalid login credentials" ? "Wrong email or password. No password yet? Get a sign-in link below, then use Set password." : error.message, true);
+    else msg("");
   };
   $("#linkBtn").onclick = async () => {
     const email = $("#em").value.trim();
-    if (!email) return msg("Enter your admin email first.");
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split("#")[0] } });
-    msg(error ? error.message : `Check ${email} for the sign-in link. After signing in, use Set password at the top.`);
+    if (!email) { $("#em").focus(); return msg("Enter your email first, then tap the link again.", true); }
+    $("#linkBtn").disabled = true; msg("Sending…");
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: ADMIN_URL, shouldCreateUser: false } });
+    $("#linkBtn").disabled = false;
+    if (error) msg(/rate|seconds/i.test(error.message) ? "A link was sent a moment ago. Wait a minute, then try again." : error.message, true);
+    else msg(`Sign-in link sent to ${email}. Open it on this device, then use Set password at the top.`);
   };
 }
 
