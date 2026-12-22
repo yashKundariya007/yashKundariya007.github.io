@@ -34,13 +34,13 @@
 
   var css =
     ".gm-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:560px;margin:0 auto;" +
-    "background:#fff;border:1px solid #EAD7DD;border-radius:18px;box-shadow:0 18px 40px -18px rgba(78,39,68,.45);" +
-    "padding:16px 18px;font-family:Poppins,system-ui,sans-serif;font-size:.86rem;line-height:1.55;color:#4A3346}" +
-    ".gm-consent p{margin:0 0 12px}.gm-consent a{color:#6B3A5E}" +
+    "background:#fff;border:1px solid #E6E2DA;border-radius:12px;box-shadow:0 18px 40px -18px rgba(43,42,46,.35);" +
+    "padding:12px 14px;font-family:Hind,system-ui,sans-serif;font-size:.86rem;line-height:1.55;color:#2B2A2E}" +
+    ".gm-consent p{margin:0 0 9px}.gm-consent a{color:#4F63A0}" +
     ".gm-consent .row{display:flex;gap:10px;flex-wrap:wrap}" +
     ".gm-consent button{font:inherit;font-weight:500;border-radius:999px;padding:9px 20px;cursor:pointer}" +
-    ".gm-consent .ok{background:#6B3A5E;color:#fff;border:0}.gm-consent .no{background:#fff;color:#6B3A5E;border:1px solid #F2C4CE}" +
-    ".gm-consent button:focus-visible{outline:3px solid #D8B57A;outline-offset:2px}";
+    ".gm-consent .ok{background:#2B2A2E;color:#fff;border:1px solid #2B2A2E}.gm-consent .no{background:#fff;color:#2B2A2E;border:1px solid #2B2A2E}" +
+    ".gm-consent button:focus-visible{outline:3px solid #4F63A0;outline-offset:2px}";
 
   function banner() {
     if (document.querySelector(".gm-consent")) return;
@@ -49,8 +49,8 @@
     }
     var d = document.createElement("div");
     d.className = "gm-consent"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Cookie choice");
-    d.innerHTML = '<p>We\'d like to use cookies (the Meta Pixel) to see which of our Facebook and Instagram ads bring visitors and orders. ' +
-      'It only runs if you allow it. <a href="/privacy/#cookies">Learn more</a></p>' +
+    d.innerHTML = '<p>May we use cookies (the Meta Pixel) to see which of our ads bring visitors and orders? It only runs if you allow it. ' +
+      '<a href="/privacy/#cookies">Learn more</a></p>' +
       '<div class="row"><button type="button" class="ok">Accept</button><button type="button" class="no">Decline</button></div>';
     d.querySelector(".ok").onclick = function () { set("yes"); d.remove(); loadPixel(); };
     d.querySelector(".no").onclick = function () {
@@ -58,6 +58,8 @@
       if (window.fbq) location.reload();   // stop a Pixel that was already running on this page
     };
     document.body.appendChild(d);
+    var bar = document.querySelector(".buybar");   // on phones, sit above the buy button instead of covering it
+    if (bar && getComputedStyle(bar).display !== "none") d.style.bottom = bar.offsetHeight + 8 + "px";
   }
 
   window.gmCookieSettings = function () { try { localStorage.removeItem(KEY); } catch (e) {} banner(); };
