@@ -1,15 +1,44 @@
-/* Cookie consent + Meta Pixel for garbhamantra.com.
-   The Pixel loads only after the visitor taps "Accept". Until then (or after "Decline") nothing is sent.
+/* Cookie consent, Meta Pixel and Google Analytics for garbhamantra.com.
+   Both load only after the visitor taps "Okay, it works for me". Until then (or after "Decline") nothing is sent.
+   Google Analytics never loads on /thanks/: the payment id can be in that page's address.
    Pages call gmTrack(event, params, eventId); calls made before consent wait in a queue and are
    sent if the visitor accepts on this page, or dropped if they decline.
    Never include this script on /download/ (its URL holds the buyer's personal token). */
 (function () {
   var PIXEL_ID = "2303970480378834";
-  var KEY = "gm_consent";            // "yes" | "no"
+  var GA_ID = "G-P36XZ11QQ3";
+  // "all" = Pixel + Analytics, "no" = neither. "yes" = accepted before Analytics was added
+  // (22 Dec 2026): that covers the Pixel only, so those visitors are asked again.
+  var KEY = "gm_consent";
   var queue = [];
 
   function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+
+  function pixelOk() { var c = get(); return c === "yes" || c === "all"; }
+
+  function loadAnalytics() {
+    if (window.gtag || /^\/(thanks|download|admin)(\/|$)/.test(location.pathname)) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    // Visit statistics only: every advertising use is refused.
+    gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+    gtag("js", new Date());
+    gtag("config", GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    var t = document.createElement("script");
+    t.async = true; t.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+    document.head.appendChild(t);
+  }
+
+  function clearCookies() {
+    document.cookie.split(";").forEach(function (c) {
+      var n = c.split("=")[0].trim();
+      if (!/^(_ga|_fbp$|_fbc$)/.test(n)) return;
+      ["", ";domain=" + location.hostname, ";domain=." + location.hostname].forEach(function (d) {
+        document.cookie = n + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/" + d;
+      });
+    });
+  }
 
   function loadPixel() {
     if (window.fbq) return;
@@ -24,11 +53,14 @@
     while (queue.length) send(queue.shift());
   }
 
-  function send(e) { e[2] ? fbq("track", e[0], e[1] || {}, { eventID: e[2] }) : fbq("track", e[0], e[1] || {}); }
+  function send(e) {
+    if (window.gtag && e[0] === "InitiateCheckout") gtag("event", "begin_checkout", { value: e[1].value, currency: e[1].currency });
+    e[2] ? fbq("track", e[0], e[1] || {}, { eventID: e[2] }) : fbq("track", e[0], e[1] || {});
+  }
 
   window.gmTrack = function (event, params, eventId) {
     var e = [event, params, eventId];
-    if (get() === "yes" && window.fbq) send(e);
+    if (pixelOk() && window.fbq) send(e);
     else if (get() !== "no") queue.push(e);
   };
 
@@ -49,13 +81,13 @@
     }
     var d = document.createElement("div");
     d.className = "gm-consent"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Cookie choice");
-    d.innerHTML = '<p>May we use cookies (the Meta Pixel) to see which of our ads bring visitors and orders? It only runs if you allow it. ' +
-      '<a href="/privacy/#cookies">Learn more</a></p>' +
-      '<div class="row"><button type="button" class="ok">Accept</button><button type="button" class="no">Decline</button></div>';
-    d.querySelector(".ok").onclick = function () { set("yes"); d.remove(); loadPixel(); };
+    d.innerHTML = '<p>We use cookies to provide you with a better user experience. For more details, see our ' +
+      '<a href="/privacy/#cookies">Privacy Policy</a>.</p>' +
+      '<div class="row"><button type="button" class="ok">Okay, it works for me</button><button type="button" class="no">Decline</button></div>';
+    d.querySelector(".ok").onclick = function () { set("all"); d.remove(); loadAnalytics(); loadPixel(); };
     d.querySelector(".no").onclick = function () {
-      set("no"); queue = []; d.remove();
-      if (window.fbq) location.reload();   // stop a Pixel that was already running on this page
+      set("no"); queue = []; d.remove(); clearCookies();
+      if (window.fbq || window.gtag) location.reload();   // stop anything already running on this page
     };
     document.body.appendChild(d);
     var bar = document.querySelector(".buybar");   // on phones, sit above the buy button instead of covering it
@@ -66,8 +98,10 @@
 
   function start() {
     var c = get();
-    if (c === "yes") loadPixel();
-    else if (c !== "no") banner();
+    if (c === "no") clearCookies();   // also removes any that were rewritten while the page was closing
+    if (c === "all") loadAnalytics();
+    if (pixelOk()) loadPixel();
+    if (c !== "all" && c !== "no") banner();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
