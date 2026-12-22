@@ -77,11 +77,15 @@ main::before{background:var(--butter)}
     <p>© 2026 Garbhamantra, a brand of Rayherb Ayurveda <br><a href="mailto:hello@garbhamantra.com">hello@garbhamantra.com</a></p>
   </div>
 </footer>
-<script src="/consent.js?v=3"></script>
+<script src="/consent.js?v=4"></script>
 <script>
 // Razorpay may append the payment id to the redirect URL; show it so the buyer can quote it.
 const q = new URLSearchParams(location.search);
-const pid = q.get("razorpay_payment_id") || q.get("payment_id") || "";
+let pid = q.get("razorpay_payment_id") || q.get("payment_id") || "";
+// Take the payment details out of the address before the Pixel loads (it reports the page address),
+// and keep the id for this tab only, so a reload still shows it and doesn't count the sale again.
+try { if (pid) sessionStorage.setItem("gm_pid", pid); else pid = sessionStorage.getItem("gm_pid") || ""; } catch (e) {}
+if (location.search) history.replaceState(null, "", location.pathname);
 if (/^pay_[A-Za-z0-9]{6,30}$/.test(pid)) {
   document.getElementById("pidv").textContent = pid;
   document.getElementById("pid").hidden = false;
@@ -90,12 +94,13 @@ if (/^pay_[A-Za-z0-9]{6,30}$/.test(pid)) {
 }
 
 // Meta Pixel Purchase (sent only with cookie consent), once per payment even if the page is reloaded.
+// The payment id stays in this browser (to count each sale once) and is never sent to Meta.
 // Value is the bundle price: the redirect doesn't say which ₹149 add-ons were ticked.
 (function () {
   const key = "gm_purchase_" + (pid || "nopid");
   let seen = false;
   try { seen = !!(pid ? localStorage : sessionStorage).getItem(key); (pid ? localStorage : sessionStorage).setItem(key, "1"); } catch (e) {}
-  if (!seen && window.gmTrack) gmTrack("Purchase", { value: 299, currency: "INR", content_name: "Garbhamantra 7-book bundle" }, pid || undefined);
+  if (!seen && window.gmTrack) gmTrack("Purchase", { value: 299, currency: "INR", content_name: "Garbhamantra 7-book bundle" });
 })();
 </script>
 </body>
