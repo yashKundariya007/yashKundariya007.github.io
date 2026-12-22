@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://garbhamantra.com/sitemap.xml
