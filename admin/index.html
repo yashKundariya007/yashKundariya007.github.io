@@ -340,16 +340,37 @@ function renderShell() {
     </div></header><main class="wrap" id="main"><p class="muted">Loading…</p></main>`;
 }
 
+// Every file in the bucket with its full path. storage.list("") only sees the top folder,
+// but posts use files in subfolders such as gm100/ or 2026-12-21/slot1/.
+async function listMedia() {
+  const { data: { session } } = await sb.auth.getSession();
+  const names = [];
+  let cursor;
+  do {
+    const res = await fetch(`${CONFIG.supabaseUrl}/storage/v1/object/list-v2/${BUCKET}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: CONFIG.supabaseAnonKey, Authorization: `Bearer ${session?.access_token || CONFIG.supabaseAnonKey}` },
+      body: JSON.stringify({ limit: 1000, with_delimiter: false, ...(cursor ? { cursor } : {}) }),
+    });
+    const page = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error("Could not read the media list: " + (page.message || res.status));
+    names.push(...page.objects.map((o) => o.name));
+    cursor = page.hasNext ? page.nextCursor : null;
+  } while (cursor);
+  return names.filter((n) => !n.endsWith(".emptyFolderPlaceholder")).sort().reverse();   // newest dates first
+}
+
 async function loadAll() {
   const [p, i, pr, m] = await Promise.all([
     sb.from("posts").select("*").order("scheduled_at"),
     sb.from("ideas").select("*").order("created_at", { ascending: false }),
     sb.from("prompts").select("*").order("favourite", { ascending: false }).order("name"),
-    sb.storage.from(BUCKET).list("", { limit: 1000, sortBy: { column: "name", order: "asc" } }),
+    listMedia().then((data) => ({ data }), (error) => ({ error })),
   ]);
   for (const r of [p, i, pr, m]) if (r.error) fail(r.error);
   S.posts = p.data || []; S.ideas = i.data || []; S.prompts = pr.data || [];
-  S.media = (m.data || []).filter((f) => f.id && f.name !== ".emptyFolderPlaceholder").map((f) => f.name);
+  S.media = m.data || [];
+  S.mediaKnown = !m.error;   // if the list could not be read, don't call every file missing
 }
 
 function render() {
@@ -360,7 +381,7 @@ function render() {
 }
 
 // ---- shared bits ----------------------------------------------------------------------------
-const missingMedia = (p) => p.media.filter((m) => !isUrl(m) && !S.media.includes(m));
+const missingMedia = (p) => S.mediaKnown === false ? [] : p.media.filter((m) => !isUrl(m) && !S.media.includes(m));
 const livePosts = () => S.posts.filter((p) => p.status !== "cancelled");
 
 function postCard(p) {
@@ -559,7 +580,7 @@ function openPost(p) {
       <div class="field"><label for="f-tags">Hashtags</label><textarea id="f-tags" rows="2" style="min-height:0"${dis}>${esc(post.hashtags)}</textarea>
         <div class="count" id="f-count"></div></div>
       <div class="field"><label>Media <span id="f-mhint"></span></label>
-        ${S.media.length ? `<div class="picker" id="picker">${S.media.map((n) => `<button type="button" class="pick" data-act="pick" data-n="${esc(n)}" title="${esc(n)}"${dis}>${mediaThumb(n, "")}</button>`).join("")}</div>`
+        ${S.media.length ? `<div class="picker" id="picker">${[...S.media.filter((n) => post.media.includes(n)), ...S.media.filter((n) => !post.media.includes(n))].map((n) => `<button type="button" class="pick" data-act="pick" data-n="${esc(n)}" title="${esc(n)}"${dis}>${mediaThumb(n, "")}</button>`).join("")}</div>`
           : `<p class="muted small">No media uploaded yet (Media tab).</p>`}
         ${missingMedia(post).length ? `<div class="alert bad" style="margin-top:8px">Not uploaded yet: ${missingMedia(post).map(esc).join(", ")}</div>` : ""}</div>
       ${idea ? `<p class="muted small">From idea: <a href="#" data-act="open-idea" data-id="${idea.id}">${esc(idea.title)}</a></p>` : ""}
@@ -898,7 +919,7 @@ document.addEventListener("click", async (e) => {
         const p = S.prompts.find((x) => x.category === "weekly_plan");
         if (!p) { toast("No weekly plan prompt yet. Run the prompt-library seed.", "err"); break; }
         const recent = S.posts.filter((x) => x.status !== "cancelled").slice(-14).map((x) => `${istDate(x.scheduled_at)} ${x.title}`).join("; ");
-        await copyPrompt(p.id, { week_start: addDays(mondayOf(today()), 7), recent_posts: recent || "none yet", media_files: S.media.join(", ") || "none uploaded", language: "English" });
+        await copyPrompt(p.id, { week_start: addDays(mondayOf(today()), 7), recent_posts: recent || "none yet", media_files: S.media.filter((n) => !S.posts.some((x) => x.status !== "cancelled" && x.media.includes(n))).join(", ") || "none unused", language: "English" });
         break;
       }
 
